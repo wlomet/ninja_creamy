@@ -26,8 +26,6 @@ export function RecipeForm({ recipe }: { recipe: RecipeDetail | null }) {
   const [description, setDescription] = useState(recipe?.description ?? '')
   const [categoryId, setCategoryId] = useState(recipe ? String(recipe.category.id) : '')
   const [serveType, setServeType] = useState<ServeType | ''>(recipe?.serve_type ?? '')
-  const [prepTime, setPrepTime] = useState(recipe?.prep_time_min ?? 0)
-  const [cookTime, setCookTime] = useState(recipe?.cook_time_min ?? 0)
   const [servings, setServings] = useState(recipe?.servings ?? 4)
   const [ingredients, setIngredients] = useState<IngredientDraft[]>(
     recipe
@@ -70,8 +68,6 @@ export function RecipeForm({ recipe }: { recipe: RecipeDetail | null }) {
       title: title.trim(),
       description: description.trim() || null,
       category_id: Number(categoryId),
-      prep_time_min: prepTime,
-      cook_time_min: cookTime,
       servings,
       serve_type: serveType || null,
       ingredients: ingredients
@@ -197,14 +193,6 @@ export function RecipeForm({ recipe }: { recipe: RecipeDetail | null }) {
                 </option>
               ))}
             </select>
-          </label>
-          <label className="field">
-            Préparation (min)
-            <input type="number" min={0} value={prepTime} onChange={(event) => setPrepTime(Number(event.target.value))} />
-          </label>
-          <label className="field">
-            Cuisson (min)
-            <input type="number" min={0} value={cookTime} onChange={(event) => setCookTime(Number(event.target.value))} />
           </label>
           <label className="field">
             Portions

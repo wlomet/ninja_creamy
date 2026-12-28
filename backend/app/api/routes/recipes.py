@@ -43,8 +43,6 @@ def apply_payload(recipe: Recipe, payload: RecipeInput) -> None:
     recipe.title = payload.title
     recipe.description = payload.description
     recipe.category_id = payload.category_id
-    recipe.prep_time_min = payload.prep_time_min
-    recipe.cook_time_min = payload.cook_time_min
     recipe.servings = payload.servings
     recipe.serve_type = payload.serve_type
     recipe.ingredients = [

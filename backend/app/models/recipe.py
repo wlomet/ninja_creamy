@@ -14,8 +14,6 @@ class Recipe(Base):
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="RESTRICT"), index=True)
     title: Mapped[str] = mapped_column(String(150))
     description: Mapped[str | None] = mapped_column(Text)
-    prep_time_min: Mapped[int] = mapped_column(default=0)
-    cook_time_min: Mapped[int] = mapped_column(default=0)
     servings: Mapped[int] = mapped_column(default=1)
     serve_type: Mapped[str | None] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

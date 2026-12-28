@@ -42,8 +42,6 @@ class RecipeInput(BaseModel):
     title: str = Field(min_length=1, max_length=150)
     description: str | None = Field(default=None, max_length=5000)
     category_id: int = Field(gt=0)
-    prep_time_min: int = Field(default=0, ge=0, le=10080)
-    cook_time_min: int = Field(default=0, ge=0, le=10080)
     servings: int = Field(default=1, ge=1, le=100)
     serve_type: ServeType | None = None
     ingredients: list[IngredientInput] = Field(min_length=1, max_length=100)
@@ -62,8 +60,6 @@ class RecipeSummary(BaseModel):
     category: CategoryOut
     owner_username: str
     main_image_url: str | None
-    prep_time_min: int
-    cook_time_min: int
     servings: int
     serve_type: ServeType | None
     created_at: datetime
@@ -76,8 +72,6 @@ class RecipeDetail(BaseModel):
     category: CategoryOut
     owner_id: int
     owner_username: str
-    prep_time_min: int
-    cook_time_min: int
     servings: int
     serve_type: ServeType | None
     ingredients: list[IngredientOut]

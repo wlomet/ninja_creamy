@@ -40,8 +40,6 @@ export interface RecipeSummary {
   category: Category
   owner_username: string
   main_image_url: string | null
-  prep_time_min: number
-  cook_time_min: number
   servings: number
   serve_type: ServeType | null
   created_at: string
@@ -54,8 +52,6 @@ export interface RecipeDetail {
   category: Category
   owner_id: number
   owner_username: string
-  prep_time_min: number
-  cook_time_min: number
   servings: number
   serve_type: ServeType | null
   ingredients: IngredientItem[]
@@ -69,8 +65,6 @@ export interface RecipeInput {
   title: string
   description: string | null
   category_id: number
-  prep_time_min: number
-  cook_time_min: number
   servings: number
   serve_type: ServeType | null
   ingredients: IngredientItem[]

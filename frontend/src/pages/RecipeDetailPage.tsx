@@ -6,7 +6,7 @@ import type { RecipeComment, RecipeDetail } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { CommentSection } from '../components/CommentSection'
 import { ConfirmButton } from '../components/ConfirmButton'
-import { formatIngredient, formatMinutes, serveTypeLabel } from '../utils/format'
+import { formatIngredient, serveTypeLabel } from '../utils/format'
 
 export function RecipeDetailPage() {
   const { id } = useParams()
@@ -125,8 +125,6 @@ export function RecipeDetailPage() {
       </section>
 
       <div className="detail-meta muted">
-        <span>Préparation : {formatMinutes(recipe.prep_time_min)}</span>
-        <span>Cuisson : {formatMinutes(recipe.cook_time_min)}</span>
         <span>Portions : {recipe.servings}</span>
         {serveType && <span>Type de service : {serveType}</span>}
       </div>

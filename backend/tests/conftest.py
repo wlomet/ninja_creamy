@@ -85,8 +85,6 @@ def recipe_payload(category_id: int, title: str = "Tarte aux pommes") -> dict:
         "title": title,
         "description": "Une tarte simple.",
         "category_id": category_id,
-        "prep_time_min": 20,
-        "cook_time_min": 40,
         "servings": 6,
         "ingredients": [
             {"name": "Pommes", "quantity": "4", "unit": None},

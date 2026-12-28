@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import type { RecipeSummary } from '../api/types'
-import { formatMinutes } from '../utils/format'
 
 export function RecipeCard({ recipe }: { recipe: RecipeSummary }) {
   return (
@@ -15,10 +14,7 @@ export function RecipeCard({ recipe }: { recipe: RecipeSummary }) {
         <p className="muted">
           {recipe.category.name} · par {recipe.owner_username}
         </p>
-        <p className="muted">
-          Préparation {formatMinutes(recipe.prep_time_min)} · Cuisson {formatMinutes(recipe.cook_time_min)} ·{' '}
-          {recipe.servings} pers.
-        </p>
+        <p className="muted">{recipe.servings} pers.</p>
       </div>
     </Link>
   )
