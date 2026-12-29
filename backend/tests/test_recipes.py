@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.conftest import recipe_payload
@@ -101,6 +102,69 @@ def test_serve_type_is_optional_and_can_be_updated(
 def test_unknown_serve_type_is_rejected(client: TestClient, alice_headers: dict[str, str], ice_cream_id: int) -> None:
     response = client.post(
         "/api/recipes", json={**recipe_payload(ice_cream_id), "serve_type": "cone"}, headers=alice_headers
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("kind", "quantity", "unit", "expected_quantity", "expected_unit"),
+    [
+        ("weight", 250, "g", 0.25, "kg"),
+        ("weight", 1.5, "kg", 1.5, "kg"),
+        ("liquid", 500, "cl", 5, "L"),
+        ("liquid", 750, "ml", 0.75, "L"),
+        ("other", 2, "pièce", 2, "pièce"),
+    ],
+)
+def test_ingredient_quantities_are_stored_in_base_units(
+    client: TestClient,
+    alice_headers: dict[str, str],
+    ice_cream_id: int,
+    kind: str,
+    quantity: float,
+    unit: str,
+    expected_quantity: float,
+    expected_unit: str,
+) -> None:
+    payload = {**recipe_payload(ice_cream_id), "ingredients": [{"name": "Lait", "kind": kind, "quantity": quantity, "unit": unit}]}
+    recipe_id = client.post("/api/recipes", json=payload, headers=alice_headers).json()["id"]
+
+    ingredient = client.get(f"/api/recipes/{recipe_id}").json()["ingredients"][0]
+
+    assert ingredient["kind"] == kind
+    assert ingredient["quantity"] == pytest.approx(expected_quantity)
+    assert ingredient["unit"] == expected_unit
+
+
+def test_update_converts_ingredient_quantities(
+    client: TestClient, alice_headers: dict[str, str], ice_cream_id: int
+) -> None:
+    recipe_id = client.post("/api/recipes", json=recipe_payload(ice_cream_id), headers=alice_headers).json()["id"]
+    changed = {**recipe_payload(ice_cream_id), "ingredients": [{"name": "Lait", "kind": "liquid", "quantity": 2, "unit": "cl"}]}
+
+    client.put(f"/api/recipes/{recipe_id}", json=changed, headers=alice_headers)
+
+    ingredient = client.get(f"/api/recipes/{recipe_id}").json()["ingredients"][0]
+    assert ingredient["quantity"] == pytest.approx(0.02)
+    assert ingredient["unit"] == "L"
+
+
+@pytest.mark.parametrize(
+    "ingredient",
+    [
+        {"name": "Lait", "kind": "liquid", "quantity": 1, "unit": "g"},
+        {"name": "Farine", "kind": "weight", "quantity": 200, "unit": "L"},
+        {"name": "Farine", "kind": "weight", "unit": "g"},
+        {"name": "Lait", "kind": "liquid", "quantity": 0, "unit": "L"},
+        {"name": "Lait", "kind": "volume", "quantity": 1, "unit": "L"},
+    ],
+)
+def test_weight_and_liquid_ingredients_need_valid_quantity_and_unit(
+    client: TestClient, alice_headers: dict[str, str], ice_cream_id: int, ingredient: dict
+) -> None:
+    response = client.post(
+        "/api/recipes", json={**recipe_payload(ice_cream_id), "ingredients": [ingredient]}, headers=alice_headers
     )
 
     assert response.status_code == 422

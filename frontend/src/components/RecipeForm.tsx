@@ -2,8 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { errorMessage } from '../api/client'
 import { categoryApi, recipeApi } from '../api/endpoints'
-import type { Category, RecipeDetail, RecipeImage, RecipeInput, ServeType } from '../api/types'
-import { SERVE_TYPES } from '../utils/format'
+import type { Category, IngredientItem, IngredientKind, RecipeDetail, RecipeImage, RecipeInput, ServeType } from '../api/types'
+import { INGREDIENT_KINDS, SERVE_TYPES } from '../utils/format'
+import { REFERENCE_UNITS, UNIT_OPTIONS, findUnit, isScalable } from '../utils/units'
 import { ConfirmButton } from './ConfirmButton'
 import { ImageUploader } from './ImageUploader'
 
@@ -11,12 +12,28 @@ const MAX_IMAGES = 10
 
 interface IngredientDraft {
   name: string
+  kind: IngredientKind
   quantity: string
   unit: string
 }
 
 function emptyIngredient(): IngredientDraft {
-  return { name: '', quantity: '', unit: '' }
+  return { name: '', kind: 'other', quantity: '', unit: '' }
+}
+
+// Weights and liquids are edited in reference units (g, ml) so the saved value round-trips.
+function draftFromItem(item: IngredientItem): IngredientDraft {
+  if (item.quantity === null || !isScalable(item.kind)) {
+    return {
+      name: item.name,
+      kind: item.kind,
+      quantity: item.quantity === null ? '' : String(item.quantity),
+      unit: item.unit ?? '',
+    }
+  }
+  const reference = REFERENCE_UNITS[item.kind]
+  const quantity = Number((item.quantity * findUnit(item.kind, reference).unitsPerBase).toFixed(6))
+  return { name: item.name, kind: item.kind, quantity: String(quantity), unit: reference }
 }
 
 export function RecipeForm({ recipe }: { recipe: RecipeDetail | null }) {
@@ -28,9 +45,7 @@ export function RecipeForm({ recipe }: { recipe: RecipeDetail | null }) {
   const [serveType, setServeType] = useState<ServeType | ''>(recipe?.serve_type ?? '')
   const [servings, setServings] = useState(recipe?.servings ?? 4)
   const [ingredients, setIngredients] = useState<IngredientDraft[]>(
-    recipe
-      ? recipe.ingredients.map((item) => ({ name: item.name, quantity: item.quantity ?? '', unit: item.unit ?? '' }))
-      : [emptyIngredient()],
+    recipe ? recipe.ingredients.map(draftFromItem) : [emptyIngredient()],
   )
   const [steps, setSteps] = useState<string[]>(recipe ? recipe.steps.map((step) => step.instruction) : [''])
   const [images, setImages] = useState<RecipeImage[]>(recipe?.images ?? [])
@@ -46,6 +61,14 @@ export function RecipeForm({ recipe }: { recipe: RecipeDetail | null }) {
     setIngredients((current) => current.map((item, i) => (i === index ? { ...item, [field]: value } : item)))
   }
 
+  function changeIngredientKind(index: number, kind: IngredientKind) {
+    setIngredients((current) =>
+      current.map((item, i) =>
+        i === index ? { ...item, kind, unit: isScalable(kind) ? REFERENCE_UNITS[kind] : '' } : item,
+      ),
+    )
+  }
+
   function updateStep(index: number, value: string) {
     setSteps((current) => current.map((step, i) => (i === index ? value : step)))
   }
@@ -56,6 +79,9 @@ export function RecipeForm({ recipe }: { recipe: RecipeDetail | null }) {
     }
     if (ingredients.every((item) => item.name.trim() === '')) {
       return 'Ajoutez au moins un ingrédient.'
+    }
+    if (ingredients.some((item) => item.name.trim() !== '' && isScalable(item.kind) && !(Number(item.quantity) > 0))) {
+      return 'Indiquez une quantité positive pour chaque poids et liquide.'
     }
     if (steps.every((step) => step.trim() === '')) {
       return 'Ajoutez au moins une étape.'
@@ -74,7 +100,8 @@ export function RecipeForm({ recipe }: { recipe: RecipeDetail | null }) {
         .filter((item) => item.name.trim() !== '')
         .map((item) => ({
           name: item.name.trim(),
-          quantity: item.quantity.trim() || null,
+          kind: item.kind,
+          quantity: item.quantity.trim() === '' ? null : Number(item.quantity),
           unit: item.unit.trim() || null,
         })),
       steps: steps.filter((step) => step.trim() !== '').map((step) => ({ instruction: step.trim() })),
@@ -211,18 +238,45 @@ export function RecipeForm({ recipe }: { recipe: RecipeDetail | null }) {
               maxLength={100}
               onChange={(event) => updateIngredient(index, 'name', event.target.value)}
             />
+            <select
+              aria-label="Type"
+              value={item.kind}
+              onChange={(event) => changeIngredientKind(index, event.target.value as IngredientKind)}
+            >
+              {INGREDIENT_KINDS.map((kind) => (
+                <option key={kind.value} value={kind.value}>
+                  {kind.label}
+                </option>
+              ))}
+            </select>
             <input
+              type="number"
               placeholder="Quantité"
+              min={0}
+              step="any"
               value={item.quantity}
-              maxLength={30}
               onChange={(event) => updateIngredient(index, 'quantity', event.target.value)}
             />
-            <input
-              placeholder="Unité"
-              value={item.unit}
-              maxLength={30}
-              onChange={(event) => updateIngredient(index, 'unit', event.target.value)}
-            />
+            {isScalable(item.kind) ? (
+              <select
+                aria-label="Unité"
+                value={item.unit}
+                onChange={(event) => updateIngredient(index, 'unit', event.target.value)}
+              >
+                {UNIT_OPTIONS[item.kind].map((option) => (
+                  <option key={option.unit} value={option.unit}>
+                    {option.unit}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                placeholder="Unité"
+                value={item.unit}
+                maxLength={30}
+                onChange={(event) => updateIngredient(index, 'unit', event.target.value)}
+              />
+            )}
             <button
               type="button"
               className="secondary"

@@ -1,6 +1,7 @@
 from datetime import datetime
+from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -42,7 +43,8 @@ class RecipeIngredient(Base):
     recipe_id: Mapped[int] = mapped_column(ForeignKey("recipes.id", ondelete="CASCADE"), index=True)
     position: Mapped[int]
     name: Mapped[str] = mapped_column(String(100))
-    quantity: Mapped[str | None] = mapped_column(String(30))
+    kind: Mapped[str] = mapped_column(String(10), default="other", server_default="other")
+    quantity: Mapped[Decimal | None] = mapped_column(Numeric(10, 6))
     unit: Mapped[str | None] = mapped_column(String(30))
 
     recipe: Mapped["Recipe"] = relationship(back_populates="ingredients")

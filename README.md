@@ -84,15 +84,15 @@ EXIT;
 ## 3. Récupérer le projet
 
 ```bash
-sudo mkdir -p /opt/ninja_creamy
-sudo chown "$USER":"$USER" /opt/ninja_creamy
-git clone https://github.com/wlomet/ninja_creamy.git /opt/ninja_creamy
+sudo mkdir -p /var/www/ninja_creamy
+sudo chown "$USER":"$USER" /var/www/ninja_creamy
+git clone https://github.com/wlomet/ninja_creamy.git /var/www/ninja_creamy
 ```
 
 ## 4. Installer le backend
 
 ```bash
-cd /opt/ninja_creamy/backend
+cd /var/www/ninja_creamy/backend
 python3 -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install -r requirements.txt
@@ -144,11 +144,12 @@ Toujours depuis le dossier `backend/` :
 .venv/bin/python -m alembic upgrade head
 ```
 
-Les trois révisions doivent être appliquées dans l'ordre :
+Les quatre révisions doivent être appliquées dans l'ordre :
 
 1. `56847c58aec0` : schéma initial (utilisateurs, recettes, ingrédients, étapes, images, commentaires, catégories)
 2. `7c2e9b41d0a5` : catégories de glaces et colonne `serve_type`. Cette migration insère les six catégories par défaut.
 3. `b4e7d2a19c6f` : suppression des colonnes `prep_time_min` et `cook_time_min`
+4. `e3a9c15d7b20` : type d'ingrédient (`kind`) et quantités numériques des ingrédients (poids en kg, liquides en L). Cette migration supprime la colonne texte `quantity` et ses valeurs : ne l'appliquer que sur une base sans recette existante.
 
 Le script de seed n'est pas nécessaire après les migrations. Il est idempotent et peut servir à rétablir des catégories manquantes :
 
@@ -167,7 +168,7 @@ Dans un second terminal, `curl http://127.0.0.1:8000/api/categories` doit renvoy
 ## 5. Construire le frontend
 
 ```bash
-cd /opt/ninja_creamy/frontend
+cd /var/www/ninja_creamy/frontend
 npm ci
 npm run build
 ```
@@ -180,9 +181,9 @@ Créer un utilisateur système sans accès shell, puis restreindre les droits su
 
 ```bash
 sudo useradd --system --no-create-home --shell /usr/sbin/nologin ninja
-sudo chown -R ninja:ninja /opt/ninja_creamy/backend/uploads
-sudo chown "$USER":ninja /opt/ninja_creamy/backend/.env
-sudo chmod 640 /opt/ninja_creamy/backend/.env
+sudo chown -R ninja:ninja /var/www/ninja_creamy/backend/uploads
+sudo chown "$USER":ninja /var/www/ninja_creamy/backend/.env
+sudo chmod 640 /var/www/ninja_creamy/backend/.env
 ```
 
 Créer le service :
@@ -199,8 +200,8 @@ After=network.target mysql.service
 [Service]
 User=ninja
 Group=ninja
-WorkingDirectory=/opt/ninja_creamy/backend
-ExecStart=/opt/ninja_creamy/backend/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+WorkingDirectory=/var/www/ninja_creamy/backend
+ExecStart=/var/www/ninja_creamy/backend/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 Restart=on-failure
 RestartSec=5
 
@@ -232,7 +233,7 @@ server {
     listen 80;
     server_name ninja.example.com;
 
-    root /opt/ninja_creamy/frontend/dist;
+    root /var/www/ninja_creamy/frontend/dist;
     index index.html;
 
     # Les images sont limitées à 5 Mo par l'API. La marge couvre l'en-tête multipart.
@@ -299,7 +300,7 @@ Autoriser SSH avant d'activer `ufw`, sinon la connexion SSH sera coupée.
 ## 11. Mettre à jour l'application
 
 ```bash
-cd /opt/ninja_creamy
+cd /var/www/ninja_creamy
 git pull
 
 cd backend
@@ -321,7 +322,7 @@ La base de données et le dossier `backend/uploads/` doivent être sauvegardés 
 ```bash
 mkdir -p ~/backups/ninja_creamy
 mysqldump -u ninja -p --single-transaction ninja_creamy > ~/backups/ninja_creamy/db_$(date +%F).sql
-tar -czf ~/backups/ninja_creamy/uploads_$(date +%F).tar.gz -C /opt/ninja_creamy/backend uploads
+tar -czf ~/backups/ninja_creamy/uploads_$(date +%F).tar.gz -C /var/www/ninja_creamy/backend uploads
 ```
 
 Restauration de la base :
@@ -338,7 +339,7 @@ mysql -u ninja -p ninja_creamy < ~/backups/ninja_creamy/db_AAAA-MM-JJ.sql
 | `Access denied for user 'ninja'@...` | Mot de passe incorrect, ou utilisateur absent pour l'hôte utilisé | Vérifier `DATABASE_URL`, puis recréer les utilisateurs `localhost` et `127.0.0.1` (étape 2) |
 | `Unknown database 'ninja_creamy'` | Base non créée | Refaire l'étape 2 |
 | Erreur de validation au démarrage (champ requis manquant) | `.env` absent ou placé hors de `backend/` | Vérifier `backend/.env` et les variables obligatoires |
-| `Permission denied` sur les uploads | Le dossier `uploads/` n'appartient pas à `ninja` | `sudo chown -R ninja:ninja /opt/ninja_creamy/backend/uploads` |
+| `Permission denied` sur les uploads | Le dossier `uploads/` n'appartient pas à `ninja` | `sudo chown -R ninja:ninja /var/www/ninja_creamy/backend/uploads` |
 | Erreur `413` à l'envoi d'une image | Limite de taille trop basse dans Nginx | Vérifier `client_max_body_size`, puis `sudo systemctl reload nginx` |
 | Erreur `404` après rafraîchissement d'une page | Absence de `try_files` dans Nginx | Vérifier le bloc `location /` |
 | Erreur CORS dans le navigateur | Origine absente de `CORS_ORIGINS` | Ajouter l'URL dans `.env`, puis `sudo systemctl restart ninja-creamy-api` |

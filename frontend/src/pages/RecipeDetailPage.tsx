@@ -6,7 +6,8 @@ import type { RecipeComment, RecipeDetail } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { CommentSection } from '../components/CommentSection'
 import { ConfirmButton } from '../components/ConfirmButton'
-import { formatIngredient, serveTypeLabel } from '../utils/format'
+import { RecipeIngredients } from '../components/RecipeIngredients'
+import { serveTypeLabel } from '../utils/format'
 
 export function RecipeDetailPage() {
   const { id } = useParams()
@@ -130,14 +131,7 @@ export function RecipeDetailPage() {
       </div>
       {recipe.description && <p>{recipe.description}</p>}
 
-      <section className="section">
-        <h2>Ingrédients</h2>
-        <ul>
-          {recipe.ingredients.map((item, index) => (
-            <li key={index}>{formatIngredient(item)}</li>
-          ))}
-        </ul>
-      </section>
+      <RecipeIngredients key={recipe.id} ingredients={recipe.ingredients} servings={recipe.servings} />
 
       <section className="section">
         <h2>Étapes</h2>

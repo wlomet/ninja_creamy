@@ -87,8 +87,8 @@ def recipe_payload(category_id: int, title: str = "Tarte aux pommes") -> dict:
         "category_id": category_id,
         "servings": 6,
         "ingredients": [
-            {"name": "Pommes", "quantity": "4", "unit": None},
-            {"name": "Farine", "quantity": "200", "unit": "g"},
+            {"name": "Pommes", "kind": "other", "quantity": 4, "unit": None},
+            {"name": "Farine", "kind": "weight", "quantity": 200, "unit": "g"},
         ],
         "steps": [{"instruction": "Éplucher les pommes."}, {"instruction": "Cuire 40 minutes."}],
     }

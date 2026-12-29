@@ -18,9 +18,20 @@ export interface Category {
 
 export type ServeType = 'soft_serve' | 'scoop' | 'both'
 
+export type IngredientKind = 'weight' | 'liquid' | 'other'
+
+// Returned values: kg for weights, L for liquids.
 export interface IngredientItem {
   name: string
-  quantity: string | null
+  kind: IngredientKind
+  quantity: number | null
+  unit: string | null
+}
+
+export interface IngredientInput {
+  name: string
+  kind: IngredientKind
+  quantity: number | null
   unit: string | null
 }
 
@@ -67,7 +78,7 @@ export interface RecipeInput {
   category_id: number
   servings: number
   serve_type: ServeType | null
-  ingredients: IngredientItem[]
+  ingredients: IngredientInput[]
   steps: StepItem[]
 }
 

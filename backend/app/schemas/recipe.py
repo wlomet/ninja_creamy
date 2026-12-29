@@ -1,26 +1,41 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.category import CategoryOut
+from app.services.units import UNIT_FACTORS
 
 ServeType = Literal["soft_serve", "scoop", "both"]
+IngredientKind = Literal["weight", "liquid", "other"]
 
 
 class IngredientInput(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     name: str = Field(min_length=1, max_length=100)
-    quantity: str | None = Field(default=None, max_length=30)
+    kind: IngredientKind = "other"
+    quantity: Decimal | None = Field(default=None, gt=0, le=9999)
     unit: str | None = Field(default=None, max_length=30)
+
+    @model_validator(mode="after")
+    def check_unit_matches_kind(self) -> "IngredientInput":
+        if self.kind == "other":
+            return self
+        if self.quantity is None:
+            raise ValueError("Une quantité est requise pour un poids ou un liquide.")
+        if self.unit not in UNIT_FACTORS[self.kind]:
+            raise ValueError("Unité incompatible avec le type d'ingrédient.")
+        return self
 
 
 class IngredientOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     name: str
-    quantity: str | None
+    kind: IngredientKind
+    quantity: float | None
     unit: str | None
 
 

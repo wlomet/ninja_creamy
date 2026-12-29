@@ -295,6 +295,18 @@ textarea {
   margin-bottom: 0.4rem;
 }
 
+.scaler {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.scaler .field {
+  min-width: 9rem;
+}
+
 .form-section {
   background: #fff;
   border: 1px solid #e3e3df;
@@ -310,7 +322,7 @@ textarea {
 
 .ingredient-row {
   display: grid;
-  grid-template-columns: 1fr 120px 120px auto;
+  grid-template-columns: 1fr 110px 110px 100px auto;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
 }

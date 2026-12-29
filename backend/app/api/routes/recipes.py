@@ -10,6 +10,7 @@ from app.models import Category, Recipe, RecipeIngredient, RecipeStep
 from app.schemas.common import Page
 from app.schemas.recipe import RecipeDetail, RecipeInput, RecipeSummary
 from app.services.storage import delete_files
+from app.services.units import normalize_ingredient
 
 router = APIRouter(prefix="/recipes", tags=["recipes"])
 
@@ -45,10 +46,13 @@ def apply_payload(recipe: Recipe, payload: RecipeInput) -> None:
     recipe.category_id = payload.category_id
     recipe.servings = payload.servings
     recipe.serve_type = payload.serve_type
-    recipe.ingredients = [
-        RecipeIngredient(position=index, name=item.name, quantity=item.quantity, unit=item.unit)
-        for index, item in enumerate(payload.ingredients)
-    ]
+    ingredients = []
+    for index, item in enumerate(payload.ingredients):
+        quantity, unit = normalize_ingredient(item.kind, item.quantity, item.unit)
+        ingredients.append(
+            RecipeIngredient(position=index, name=item.name, kind=item.kind, quantity=quantity, unit=unit)
+        )
+    recipe.ingredients = ingredients
     recipe.steps = [RecipeStep(position=index, instruction=step.instruction) for index, step in enumerate(payload.steps)]
 
 
